@@ -183,15 +183,20 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 
 let state;
 try{state=JSON.parse(localStorage.getItem(KEY))}catch{}
-if(!state||!Array.isArray(state.items))state={who:"Lior",size:"desk",filter:"All",items:SEED.map(s=>({...s,id:uid(),by:"Claude",fav:false,t:Date.now()}))};
+if(!state||!Array.isArray(state.items))state={who:"Lior",size:"desk",filter:"All",items:SEED.map(s=>({...s,id:uid(),by:"Lior",fav:false,t:Date.now()}))};
+/* each person has their own board; anything not clearly Arnon's (starter sites, older saves) belongs to Lior */
+const PEOPLE=["Lior","Arnon"];
+if(!PEOPLE.includes(state.who))state.who="Lior";
+state.items.forEach(i=>{if(!PEOPLE.includes(i.by))i.by="Lior";i.url=norm(String(i.url||""))||i.url});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}};
 
 const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2200)};
 
 function render(){
-  const tags=["All","♥ Favorites",...new Set(state.items.flatMap(i=>i.tags||[]))];
+  const mine=state.items.filter(i=>i.by===state.who);
+  const tags=["All","♥ Favorites",...new Set(mine.flatMap(i=>i.tags||[]))];
   if(!tags.includes(state.filter))state.filter="All";
-  const list=state.items.filter(i=>state.filter==="All"||(state.filter==="♥ Favorites"?i.fav:(i.tags||[]).includes(state.filter)));
+  const list=mine.filter(i=>state.filter==="All"||(state.filter==="♥ Favorites"?i.fav:(i.tags||[]).includes(state.filter)));
   $("#filters").innerHTML=tags.map(t=>`<button class="chip${t===state.filter?" on":""}" data-f="${esc(t)}">${esc(t)}</button>`).join("")+`<span class="count">${list.length} site${list.length===1?"":"s"}</span>`;
   const g=$("#grid");g.className=state.size==="mob"?"mob":"";
   g.innerHTML=list.length?list.map(i=>`
@@ -216,7 +221,7 @@ function render(){
     </div>
     <textarea class="note" rows="2" placeholder="Why we like it…" data-act="note">${esc(i.note)}</textarea>
     <div class="tags">${(i.tags||[]).map(t=>`<span>${esc(t)}</span>`).join("")}</div>
-  </article>`).join(""):`<div class="empty">Nothing here yet — paste a link above.</div>`;
+  </article>`).join(""):`<div class="empty">${mine.length?"Nothing matches this filter.":esc(state.who)+"'s board is empty — paste a link above."}</div>`;
   fit();observe();
   document.querySelectorAll("[data-who]").forEach(b=>b.classList.toggle("on",b.dataset.who===state.who));
   document.querySelectorAll("[data-size]").forEach(b=>b.classList.toggle("on",b.dataset.size===state.size));
@@ -246,7 +251,7 @@ $("#addForm").addEventListener("submit",e=>{
   e.preventDefault();
   const url=norm($("#url").value);
   if(!url){toast("That doesn't look like a link");return}
-  if(state.items.some(i=>i.url===url)){toast("Already on the board");return}
+  if(state.items.some(i=>i.url===url&&i.by===state.who)){toast("Already on your board");return}
   state.items.unshift({id:uid(),url,name:$("#nm").value.trim()||host(url),note:"",tags:[],by:state.who,fav:false,t:Date.now()});
   state.filter="All";$("#url").value="";$("#nm").value="";save();render();toast("Added ✓");
 });
@@ -275,8 +280,8 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeViewer();$("#s
 /* sharing: the board travels inside the link's #hash */
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 const dec=s=>JSON.parse(decodeURIComponent(escape(atob(s))));
-const clean=arr=>arr.filter(i=>i&&typeof i.url==="string").map(i=>({id:uid(),url:norm(i.url)||"",name:String(i.name||""),note:String(i.note||""),tags:Array.isArray(i.tags)?i.tags.map(String):[],by:String(i.by||"Shared"),fav:!!i.fav,t:Date.now()})).filter(i=>i.url);
-const merge=arr=>{let n=0;for(const i of clean(arr))if(!state.items.some(x=>x.url===i.url)){state.items.push(i);n++}save();render();toast(n?`Added ${n} site${n>1?"s":""}`:"Nothing new to add")};
+const clean=arr=>arr.filter(i=>i&&typeof i.url==="string").map(i=>({id:uid(),url:norm(i.url)||"",name:String(i.name||""),note:String(i.note||""),tags:Array.isArray(i.tags)?i.tags.map(String):[],by:PEOPLE.includes(i.by)?i.by:state.who,fav:!!i.fav,t:Date.now()})).filter(i=>i.url);
+const merge=arr=>{let n=0;for(const i of clean(arr))if(!state.items.some(x=>x.url===i.url&&x.by===i.by)){state.items.push(i);n++}save();render();toast(n?`Added ${n} site${n>1?"s":""}`:"Nothing new to add")};
 const slim=()=>state.items.map(({url,name,note,tags,by,fav})=>({url,name,note,tags,by,fav}));
 async function copy(txt,msg){try{await navigator.clipboard.writeText(txt);toast(msg)}catch{$("#importTxt").value=txt;$("#importTxt").select();toast("Copy it from the box below")}}
 $("#shareBtn").addEventListener("click",()=>$("#shareM").classList.add("open"));
