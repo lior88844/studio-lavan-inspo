@@ -100,6 +100,10 @@ main.mob .view{aspect-ratio:9/16}
       <button class="pill dark" type="submit">Add</button>
     </form>
     <div class="tools">
+      <div class="seg" role="group" aria-label="Who's adding">
+        <button type="button" data-who="Lior" class="on">Lior</button>
+        <button type="button" data-who="Arnon">Arnon</button>
+      </div>
       <div class="seg" role="group" aria-label="Preview size">
         <button type="button" data-size="desk" class="on">Desktop</button>
         <button type="button" data-size="mob">Mobile</button>
@@ -137,7 +141,7 @@ main.mob .view{aspect-ratio:9/16}
 
 <div class="modal" id="shareM" aria-modal="true" role="dialog">
   <div class="sheet box">
-    <h2>Share this board</h2>
+    <h2>Share with Arnon</h2>
     <p>Copy the link and send it. When it opens, they'll be asked to add your sites to their board. Works best once this file is hosted (Netlify Drop, GitHub Pages).</p>
     <div class="row"><button class="pill dark" id="copyLink">Copy share link</button><button class="pill" id="copyJson">Copy as backup text</button></div>
     <p>Or paste backup text here to import:</p>
@@ -214,6 +218,7 @@ function render(){
     <div class="tags">${(i.tags||[]).map(t=>`<span>${esc(t)}</span>`).join("")}</div>
   </article>`).join(""):`<div class="empty">Nothing here yet — paste a link above.</div>`;
   fit();observe();
+  document.querySelectorAll("[data-who]").forEach(b=>b.classList.toggle("on",b.dataset.who===state.who));
   document.querySelectorAll("[data-size]").forEach(b=>b.classList.toggle("on",b.dataset.size===state.size));
 }
 
@@ -242,12 +247,13 @@ $("#addForm").addEventListener("submit",e=>{
   const url=norm($("#url").value);
   if(!url){toast("That doesn't look like a link");return}
   if(state.items.some(i=>i.url===url)){toast("Already on the board");return}
-  state.items.unshift({id:uid(),url,name:$("#nm").value.trim()||host(url),note:"",tags:[],by:"Lior",fav:false,t:Date.now()});
+  state.items.unshift({id:uid(),url,name:$("#nm").value.trim()||host(url),note:"",tags:[],by:state.who,fav:false,t:Date.now()});
   state.filter="All";$("#url").value="";$("#nm").value="";save();render();toast("Added ✓");
 });
 
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.who){state.who=b.dataset.who;save();render();return}
   if(b.dataset.size){state.size=b.dataset.size;save();render();return}
   if(b.dataset.f){state.filter=b.dataset.f;save();render();return}
   const card=b.closest(".card");if(!card)return;
