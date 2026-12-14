@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studio Lavan — Inspo board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#111;--mute:#8a8a8a;--line:#ececec;--soft:#f6f6f5;--acc:#111;--ease:cubic-bezier(.2,.7,.1,1)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Inter Tight",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.86);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.bar{max-width:1600px;margin:auto;padding:16px 28px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.logo{font-weight:600;font-size:18px;letter-spacing:-.02em;white-space:nowrap}
+.logo span{color:var(--mute);font-weight:400}
+form.add{flex:1;display:flex;gap:8px;min-width:280px}
+.add input{flex:1;height:44px;border:1px solid var(--line);border-radius:999px;padding:0 18px;background:var(--soft);outline:none;transition:border-color .3s,background .3s;font-size:16px}
+.add input:focus{border-color:#111;background:#fff}
+.add #nm{flex:.5}
+.pill{height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--line);white-space:nowrap;transition:background .3s var(--ease),color .3s,border-color .3s}
+.pill:hover{border-color:#111}
+.pill.dark{background:#111;color:#fff;border-color:#111}
+.pill.dark:hover{background:#333}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{height:36px;padding:0 14px;border-radius:999px;color:var(--mute);transition:all .3s var(--ease)}
+.seg button.on{background:#111;color:#fff}
+:focus-visible{outline:2px solid #111;outline-offset:2px}
+
+.intro{max-width:1600px;margin:auto;padding:56px 28px 28px;display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap}
+.intro h1{font-size:clamp(36px,6vw,76px);line-height:1;letter-spacing:-.045em;font-weight:500;margin:0;max-width:12ch}
+.intro p{margin:0;color:var(--mute);max-width:42ch}
+.filters{max-width:1600px;margin:auto;padding:0 28px 20px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.filters .count{margin-left:auto;color:var(--mute);font-size:13px}
+.chip{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);font-size:14px;transition:all .3s var(--ease)}
+.chip.on{background:#111;color:#fff;border-color:#111}
+
+main{max-width:1600px;margin:auto;padding:0 28px 120px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));gap:28px}
+main.mob{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.card{opacity:0;transform:translateY(24px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+.card.in{opacity:1;transform:none}
+.frame{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--soft);transition:box-shadow .5s var(--ease),transform .5s var(--ease)}
+.card:hover .frame{box-shadow:0 24px 60px -28px rgba(0,0,0,.28);transform:translateY(-3px)}
+.chrome{display:flex;align-items:center;gap:10px;height:40px;padding:0 10px 0 14px;border-bottom:1px solid var(--line);background:#fff}
+.dots{display:flex;gap:5px}.dots i{width:9px;height:9px;border-radius:50%;background:#e2e2e2}
+.dom{flex:1;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.ico{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--mute);transition:background .25s,color .25s}
+.ico:hover{background:var(--soft);color:#111}
+.ico.fav.on{color:#111}
+.view{position:relative;aspect-ratio:16/10;overflow:hidden;background:var(--soft)}
+main.mob .view{aspect-ratio:9/16}
+.view iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;background:#fff}
+.hint{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--mute);font-size:13px}
+.hint b{display:block;color:#111;font-weight:500;font-size:15px;margin-bottom:4px}
+.meta{padding:14px 2px 0;display:flex;justify-content:space-between;gap:12px;align-items:start}
+.meta h3{margin:0;font-size:17px;font-weight:500;letter-spacing:-.01em}
+.meta h3 a{text-decoration:none;background:linear-gradient(#111,#111) 0 100%/0 1px no-repeat;transition:background-size .4s var(--ease)}
+.meta h3 a:hover{background-size:100% 1px}
+.by{font-size:12px;color:var(--mute);white-space:nowrap;padding-top:4px}
+.note{width:100%;border:0;resize:none;background:none;color:#555;padding:4px 2px;font-size:14px;outline:none;border-radius:6px;min-height:28px}
+.note:focus{background:var(--soft)}
+.tags{display:flex;gap:6px;flex-wrap:wrap;padding:2px 2px 0}
+.tags span{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.empty{grid-column:1/-1;text-align:center;color:var(--mute);padding:80px 0}
+
+.modal{position:fixed;inset:0;z-index:50;background:rgba(255,255,255,.7);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:24px;animation:fade .4s var(--ease)}
+.modal.open{display:flex}
+@keyframes fade{from{opacity:0}}
+@keyframes rise{from{opacity:0;transform:translateY(30px) scale(.98)}}
+.sheet{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 40px 100px -30px rgba(0,0,0,.3);width:min(100%,1400px);height:min(100%,900px);display:flex;flex-direction:column;overflow:hidden;animation:rise .55s var(--ease)}
+.sheet .chrome{height:48px}
+.sheet iframe{flex:1;border:0;width:100%}
+.box{width:min(100%,560px);height:auto;padding:28px;gap:14px}
+.box h2{margin:0;font-weight:500;letter-spacing:-.02em}
+.box p{margin:0;color:var(--mute)}
+.box textarea{width:100%;height:160px;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;background:var(--soft)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,20px);opacity:0;background:#111;color:#fff;padding:12px 20px;border-radius:999px;font-size:14px;transition:all .4s var(--ease);z-index:60;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.banner{display:none;max-width:1600px;margin:16px auto 0;padding:14px 20px;border:1px solid #111;border-radius:14px;align-items:center;gap:12px;flex-wrap:wrap}
+.banner.show{display:flex}
+.banner span{flex:1}
+@media(max-width:700px){.bar,.intro,.filters,main{padding-inline:16px}form.add{flex-wrap:wrap}.add #nm{flex:1 1 100%}.intro{padding-top:32px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <div class="logo">Studio Lavan <span>/ inspo</span></div>
+    <form class="add" id="addForm">
+      <input id="url" type="text" inputmode="url" placeholder="Paste a website link…" aria-label="Website link" required>
+      <input id="nm" type="text" placeholder="Name (optional)" aria-label="Name">
+      <button class="pill dark" type="submit">Add</button>
+    </form>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="Who's adding">
+        <button type="button" data-who="Lior" class="on">Lior</button>
+        <button type="button" data-who="Arnon">Arnon</button>
+      </div>
+      <div class="seg" role="group" aria-label="Preview size">
+        <button type="button" data-size="desk" class="on">Desktop</button>
+        <button type="button" data-size="mob">Mobile</button>
+      </div>
+      <button class="pill" type="button" id="shareBtn">Share</button>
+    </div>
+  </div>
+</header>
+
+<div class="banner" id="banner" style="margin-inline:28px">
+  <span>Someone shared a board with you. Add their sites to yours?</span>
+  <button class="pill dark" id="mergeYes">Add them</button>
+  <button class="pill" id="mergeNo">Ignore</button>
+</div>
+
+<section class="intro">
+  <h1>White, quiet, and moving beautifully.</h1>
+  <p>Live previews: scroll inside each one, click around, or open it full size. Our notes save in this browser.</p>
+</section>
+
+<div class="filters" id="filters"></div>
+<main id="grid"></main>
+
+<div class="modal" id="viewer" aria-modal="true" role="dialog">
+  <div class="sheet">
+    <div class="chrome">
+      <div class="dots"><i></i><i></i><i></i></div>
+      <div class="dom" id="vDom"></div>
+      <a class="ico" id="vOpen" href="#" target="_blank" rel="noopener" title="Open site in a new tab" aria-label="Open site">↗</a>
+      <button class="ico" id="vClose" title="Close" aria-label="Close">✕</button>
+    </div>
+    <iframe id="vFrame" title="Full preview"></iframe>
+  </div>
+</div>
+
+<div class="modal" id="shareM" aria-modal="true" role="dialog">
+  <div class="sheet box">
+    <h2>Share with Arnon</h2>
+    <p>Copy the link and send it. When it opens, they'll be asked to add your sites to their board. Works best once this file is hosted (Netlify Drop, GitHub Pages).</p>
+    <div class="row"><button class="pill dark" id="copyLink">Copy share link</button><button class="pill" id="copyJson">Copy as backup text</button></div>
+    <p>Or paste backup text here to import:</p>
+    <textarea id="importTxt" placeholder='[{"url":"…"}]'></textarea>
+    <div class="row"><button class="pill dark" id="doImport">Import</button><button class="pill" id="closeShare">Close</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const SEED=[
+ {name:"Telha Clarke",url:"https://telhaclarke.com.au/",note:"Architecture studio. Calm, precise motion — every hover and scroll is considered. GSAP + Lenis.",tags:["white","calm motion"]},
+ {name:"1820 Productions",url:"https://1820productions.com",note:"Strict black & white system — bold headlines, tiny text, fluid transitions.",tags:["b&w","transitions"]},
+ {name:"Balky Studio",url:"https://balkystudio.com/",note:"The studio that built 1820 — check their own site's motion.",tags:["studio","motion"]},
+ {name:"Nite Riot",url:"https://www.nite-riot.com/",note:"Minimal B&W with a wild side — difference blend mode, scroll reveals.",tags:["b&w","scroll"]},
+ {name:"Obys",url:"https://obys.agency",note:"New 2026 site — a focused intro to the studio, not a catalog.",tags:["studio","concept"]},
+ {name:"Locomotive",url:"https://locomotive.ca",note:"The smooth-scroll pioneers. Clean grid, buttery motion.",tags:["studio","smooth scroll"]},
+ {name:"Cuberto",url:"https://cuberto.com",note:"Cursor and hover micro-interactions everyone copies.",tags:["studio","micro-interactions"]},
+ {name:"Exo Ape",url:"https://exoape.com",note:"Light layout with cinematic page transitions.",tags:["studio","transitions"]},
+ {name:"14islands",url:"https://14islands.com",note:"Playful but clean — great reference for 'light and fun'.",tags:["studio","playful"]},
+ {name:"Koto",url:"https://koto.studio",note:"Branding studio — lots of white, motion-led type.",tags:["studio","type"]},
+ {name:"Dennis Snellenberg",url:"https://dennissnellenberg.com",note:"Famous minimal portfolio — magnetic buttons, smooth reveals.",tags:["portfolio","micro-interactions"]},
+ {name:"Hello Monday",url:"https://hellomonday.com",note:"Creative tech studio with a warm, human feel.",tags:["studio","creative tech"]},
+ {name:"Unseen Studio",url:"https://unseen.co",note:"Slick transitions; they made the Taxi.js transitions library.",tags:["studio","transitions"]},
+ {name:"Lusion",url:"https://lusion.co",note:"Light WebGL/3D — tech-forward without feeling heavy.",tags:["creative tech","3d"]},
+ {name:"Pentagram",url:"https://pentagram.com",note:"White editorial grid — the classic 'let the work speak'.",tags:["white","grid"]},
+ {name:"AREA 17",url:"https://area17.com",note:"Very restrained, very white, great type rhythm.",tags:["white","type"]},
+ {name:"Spring/Summer",url:"https://springsummer.dk",note:"Copenhagen studio, award-winning clean Scandinavian minimalism.",tags:["white","studio"]},
+ {name:"Studio Twofold",url:"https://studiotwofold.com.au/",note:"Minimal full-service studio — simple, confident.",tags:["white","studio"]}
+];
+const KEY="lavanBoard.v1";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=u=>{u=u.trim();if(!/^https?:\/\//i.test(u))u="https://"+u;try{return new URL(u).href}catch{return null}};
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch{return u}};
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+let state;
+try{state=JSON.parse(localStorage.getItem(KEY))}catch{}
+if(!state||!Array.isArray(state.items))state={who:"Lior",size:"desk",filter:"All",items:SEED.map(s=>({...s,id:uid(),by:"Claude",fav:false,t:Date.now()}))};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}};
+
+const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2200)};
+
+function render(){
+  const tags=["All","♥ Favorites",...new Set(state.items.flatMap(i=>i.tags||[]))];
+  if(!tags.includes(state.filter))state.filter="All";
+  const list=state.items.filter(i=>state.filter==="All"||(state.filter==="♥ Favorites"?i.fav:(i.tags||[]).includes(state.filter)));
+  $("#filters").innerHTML=tags.map(t=>`<button class="chip${t===state.filter?" on":""}" data-f="${esc(t)}">${esc(t)}</button>`).join("")+`<span class="count">${list.length} site${list.length===1?"":"s"}</span>`;
+  const g=$("#grid");g.className=state.size==="mob"?"mob":"";
+  g.innerHTML=list.length?list.map(i=>`
+  <article class="card" data-id="${i.id}">
+    <div class="frame">
+      <div class="chrome">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <div class="dom">${esc(host(i.url))}</div>
+        <button class="ico fav${i.fav?" on":""}" data-act="fav" title="Favorite" aria-label="Favorite">${i.fav?"♥":"♡"}</button>
+        <button class="ico" data-act="expand" title="Full size preview" aria-label="Full size preview">⤢</button>
+        <a class="ico" href="${esc(i.url)}" target="_blank" rel="noopener" title="Open site" aria-label="Open site">↗</a>
+        <button class="ico" data-act="del" title="Remove" aria-label="Remove">✕</button>
+      </div>
+      <div class="view">
+        <div class="hint"><div><b>Loading preview…</b>If it stays blank, this site blocks previews.<br><a href="${esc(i.url)}" target="_blank" rel="noopener">Open ${esc(host(i.url))} ↗</a></div></div>
+        <iframe data-src="${esc(i.url)}" title="${esc(i.name||host(i.url))}" loading="lazy" referrerpolicy="no-referrer"></iframe>
+      </div>
+    </div>
+    <div class="meta">
+      <h3><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.name||host(i.url))}</a></h3>
+      <span class="by">added by ${esc(i.by)}</span>
+    </div>
+    <textarea class="note" rows="2" placeholder="Why we like it…" data-act="note">${esc(i.note)}</textarea>
+    <div class="tags">${(i.tags||[]).map(t=>`<span>${esc(t)}</span>`).join("")}</div>
+  </article>`).join(""):`<div class="empty">Nothing here yet — paste a link above.</div>`;
+  fit();observe();
+  document.querySelectorAll("[data-who]").forEach(b=>b.classList.toggle("on",b.dataset.who===state.who));
+  document.querySelectorAll("[data-size]").forEach(b=>b.classList.toggle("on",b.dataset.size===state.size));
+}
+
+/* render each iframe at a real device width, then scale it down to the card */
+function fit(){
+  const w=state.size==="mob"?390:1440;
+  document.querySelectorAll(".view").forEach(v=>{
+    const f=v.querySelector("iframe");const s=v.clientWidth/w;
+    f.style.width=w+"px";f.style.height=(v.clientHeight/s)+"px";f.style.transform=`scale(${s})`;
+  });
+}
+const ro=new ResizeObserver(()=>fit());ro.observe($("#grid"));
+
+/* load previews only when they come near the screen, and fade cards in */
+const io=new IntersectionObserver(es=>es.forEach(e=>{
+  if(!e.isIntersecting)return;
+  const c=e.target;c.classList.add("in");
+  const f=c.querySelector("iframe");
+  if(f&&!f.src){f.src=f.dataset.src;f.addEventListener("load",()=>{const h=c.querySelector(".hint b");if(h)h.textContent="Preview blocked?"},{once:true})}
+  io.unobserve(c);
+}),{rootMargin:"200px"});
+function observe(){document.querySelectorAll(".card").forEach((c,n)=>{c.style.transitionDelay=(n%3)*70+"ms";io.observe(c)})}
+
+$("#addForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const url=norm($("#url").value);
+  if(!url){toast("That doesn't look like a link");return}
+  if(state.items.some(i=>i.url===url)){toast("Already on the board");return}
+  state.items.unshift({id:uid(),url,name:$("#nm").value.trim()||host(url),note:"",tags:[],by:state.who,fav:false,t:Date.now()});
+  state.filter="All";$("#url").value="";$("#nm").value="";save();render();toast("Added ✓");
+});
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.who){state.who=b.dataset.who;save();render();return}
+  if(b.dataset.size){state.size=b.dataset.size;save();render();return}
+  if(b.dataset.f){state.filter=b.dataset.f;save();render();return}
+  const card=b.closest(".card");if(!card)return;
+  const item=state.items.find(i=>i.id===card.dataset.id);if(!item)return;
+  if(b.dataset.act==="fav"){item.fav=!item.fav;save();render()}
+  if(b.dataset.act==="del"){state.items=state.items.filter(i=>i!==item);save();render();toast("Removed")}
+  if(b.dataset.act==="expand"){$("#vDom").textContent=host(item.url);$("#vOpen").href=item.url;$("#vFrame").src=item.url;$("#viewer").classList.add("open")}
+});
+document.addEventListener("input",e=>{
+  if(e.target.dataset.act!=="note")return;
+  const item=state.items.find(i=>i.id===e.target.closest(".card").dataset.id);
+  if(item){item.note=e.target.value;save()}
+});
+const closeViewer=()=>{$("#viewer").classList.remove("open");$("#vFrame").src="about:blank"};
+$("#vClose").addEventListener("click",closeViewer);
+$("#viewer").addEventListener("click",e=>{if(e.target.id==="viewer")closeViewer()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeViewer();$("#shareM").classList.remove("open")}});
+
+/* sharing: the board travels inside the link's #hash */
+const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+const dec=s=>JSON.parse(decodeURIComponent(escape(atob(s))));
+const clean=arr=>arr.filter(i=>i&&typeof i.url==="string").map(i=>({id:uid(),url:norm(i.url)||"",name:String(i.name||""),note:String(i.note||""),tags:Array.isArray(i.tags)?i.tags.map(String):[],by:String(i.by||"Shared"),fav:!!i.fav,t:Date.now()})).filter(i=>i.url);
+const merge=arr=>{let n=0;for(const i of clean(arr))if(!state.items.some(x=>x.url===i.url)){state.items.push(i);n++}save();render();toast(n?`Added ${n} site${n>1?"s":""}`:"Nothing new to add")};
+const slim=()=>state.items.map(({url,name,note,tags,by,fav})=>({url,name,note,tags,by,fav}));
+async function copy(txt,msg){try{await navigator.clipboard.writeText(txt);toast(msg)}catch{$("#importTxt").value=txt;$("#importTxt").select();toast("Copy it from the box below")}}
+$("#shareBtn").addEventListener("click",()=>$("#shareM").classList.add("open"));
+$("#closeShare").addEventListener("click",()=>$("#shareM").classList.remove("open"));
+$("#copyLink").addEventListener("click",()=>copy(location.href.split("#")[0]+"#board="+enc(slim()),"Share link copied"));
+$("#copyJson").addEventListener("click",()=>copy(JSON.stringify(slim()),"Backup copied"));
+$("#doImport").addEventListener("click",()=>{try{const a=JSON.parse($("#importTxt").value);if(!Array.isArray(a))throw 0;merge(a);$("#importTxt").value="";$("#shareM").classList.remove("open")}catch{toast("Couldn't read that text")}});
+
+let incoming=null;
+if(location.hash.startsWith("#board=")){try{incoming=dec(location.hash.slice(7));$("#banner").classList.add("show")}catch{}}
+const clearHash=()=>{history.replaceState(null,"",location.pathname+location.search);$("#banner").classList.remove("show")};
+$("#mergeYes").addEventListener("click",()=>{if(Array.isArray(incoming))merge(incoming);clearHash()});
+$("#mergeNo").addEventListener("click",clearHash);
+
+render();
+}
+</script>
+</body>
+</html>
