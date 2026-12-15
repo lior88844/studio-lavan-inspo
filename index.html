@@ -71,6 +71,12 @@ main.mob .view{aspect-ratio:9/16}
 .tags{display:flex;gap:6px;flex-wrap:wrap;padding:2px 2px 0}
 .tags span{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
 .empty{grid-column:1/-1;text-align:center;color:var(--mute);padding:80px 0}
+.empty .pill{margin-top:18px}
+[hidden]{display:none!important}
+.signedout form.add{display:none}
+.signedout .tools{margin-left:auto}
+.signedout .filters{visibility:hidden}
+.signedout .seg,.signedout #shareBtn{display:none}
 
 .modal{position:fixed;inset:0;z-index:50;background:rgba(255,255,255,.7);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:24px;animation:fade .4s var(--ease)}
 .modal.open{display:flex}
@@ -112,6 +118,7 @@ main.mob .view{aspect-ratio:9/16}
         <button type="button" data-size="mob">Mobile</button>
       </div>
       <button class="pill" type="button" id="shareBtn">Share</button>
+      <button class="pill dark" type="button" id="authBtn" hidden>Sign in with Google</button>
     </div>
   </div>
 </header>
@@ -124,7 +131,7 @@ main.mob .view{aspect-ratio:9/16}
 
 <section class="intro">
   <h1>White, quiet, and moving beautifully.</h1>
-  <p>Live previews: scroll inside each one, click around, or open it full size. Our notes save in this browser.</p>
+  <p id="introNote">Live previews: scroll inside each one, click around, or open it full size. Our notes save in this browser.</p>
 </section>
 
 <div class="filters" id="filters"></div>
@@ -144,8 +151,8 @@ main.mob .view{aspect-ratio:9/16}
 
 <div class="modal" id="shareM" aria-modal="true" role="dialog">
   <div class="sheet box">
-    <h2>Share with Arnon</h2>
-    <p>Copy the link and send it. When it opens, they'll be asked to add your sites to their board. Works best once this file is hosted (Netlify Drop, GitHub Pages).</p>
+    <h2 id="shareTitle">Share with Arnon</h2>
+    <p id="shareText">Copy the link and send it. When it opens, they'll be asked to add your sites to their board. Works best once this file is hosted (Netlify Drop, GitHub Pages).</p>
     <div class="row"><button class="pill dark" id="copyLink">Copy share link</button><button class="pill" id="copyJson">Copy as backup text</button></div>
     <p>Or paste backup text here to import:</p>
     <textarea id="importTxt" placeholder='[{"url":"…"}]'></textarea>
@@ -155,8 +162,14 @@ main.mob .view{aspect-ratio:9/16}
 
 <div class="toast" id="toast"></div>
 
-<script>
-{
+<script type="module">
+/* SHARED BOARD
+   Paste the web app config from Firebase (Project settings → General → Your apps) in place of null:
+   {apiKey:"…", authDomain:"…", projectId:"…", storageBucket:"…", messagingSenderId:"…", appId:"…"}
+   Left as null, the board keeps everything in this browser only. */
+const FIREBASE = null;
+const FB = "https://www.gstatic.com/firebasejs/13.5.1/";
+
 const SEED=[
  {name:"Telha Clarke",url:"https://telhaclarke.com.au/",note:"Architecture studio. Calm, precise motion — every hover and scroll is considered. GSAP + Lenis.",tags:["white","calm motion"]},
  {name:"1820 Productions",url:"https://1820productions.com",note:"Strict black & white system — bold headlines, tiny text, fluid transitions.",tags:["b&w","transitions"]},
@@ -177,33 +190,47 @@ const SEED=[
  {name:"Spring/Summer",url:"https://springsummer.dk",note:"Copenhagen studio, award-winning clean Scandinavian minimalism.",tags:["white","studio"]},
  {name:"Studio Twofold",url:"https://studiotwofold.com.au/",note:"Minimal full-service studio — simple, confident.",tags:["white","studio"]}
 ];
-const KEY="lavanBoard.v1";
+const KEY="lavanBoard.v1", UPLOADED="lavanBoard.uploaded.v1";
+const PEOPLE=["Lior","Arnon"];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=u=>{u=u.trim();if(!/^https?:\/\//i.test(u))u="https://"+u;try{return new URL(u).href}catch{return null}};
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch{return u}};
 const uid=()=>Math.random().toString(36).slice(2,9);
+const plural=n=>`${n} site${n===1?"":"s"}`;
 
 let state;
 try{state=JSON.parse(localStorage.getItem(KEY))}catch{}
 if(!state||!Array.isArray(state.items))state={who:"Lior",size:"desk",filter:"All",items:SEED.map(s=>({...s,id:uid(),by:"Lior",fav:false,t:Date.now()}))};
 /* each person has their own board; anything not clearly Arnon's (starter sites, older saves) belongs to Lior */
-const PEOPLE=["Lior","Arnon"];
 if(!PEOPLE.includes(state.who))state.who="Lior";
 state.items.forEach(i=>{if(!PEOPLE.includes(i.by))i.by="Lior";i.url=norm(String(i.url||""))||i.url});
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}};
 
-const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2200)};
+/* with FIREBASE set, the sites live online and this browser keeps only its view settings */
+const cloud={on:!!FIREBASE,api:null,user:null,ready:false,denied:false,synced:false,local:state.items};
+if(cloud.on)state.items=[];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(cloud.on?{...state,items:cloud.local}:state))}catch{}};
 
-function render(){
-  const mine=state.items.filter(i=>i.by===state.who);
-  const tags=["All","♥ Favorites",...new Set(mine.flatMap(i=>i.tags||[]))];
-  if(!tags.includes(state.filter))state.filter="All";
-  const list=mine.filter(i=>state.filter==="All"||(state.filter==="♥ Favorites"?i.fav:(i.tags||[]).includes(state.filter)));
-  $("#filters").innerHTML=tags.map(t=>`<button class="chip${t===state.filter?" on":""}" data-f="${esc(t)}">${esc(t)}</button>`).join("")+`<span class="count">${list.length} site${list.length===1?"":"s"}</span>`;
-  const g=$("#grid");g.className=state.size==="mob"?"mob":"";
-  g.innerHTML=list.length?list.map(i=>`
-  <article class="card" data-id="${i.id}">
+const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)};
+const fail=e=>{console.error(e);toast(e&&e.code==="permission-denied"?"This account can't change the board":"Couldn't save. Check your connection")};
+
+/* every change goes through here, to the shared board or to this browser */
+const pack=i=>({url:i.url,name:String(i.name||"").slice(0,190),note:String(i.note||"").slice(0,4900),tags:(Array.isArray(i.tags)?i.tags:[]).map(t=>String(t).slice(0,60)).slice(0,25),by:PEOPLE.includes(i.by)?i.by:state.who,fav:!!i.fav,t:Math.round(Number(i.t)||Date.now())});
+const ref=id=>cloud.api.doc(cloud.col,id);
+const store={
+  add(i){if(cloud.on)cloud.api.setDoc(cloud.api.doc(cloud.col),pack(i)).catch(fail);else{state.items.unshift({...pack(i),id:uid()});save();render()}},
+  async addMany(list){
+    if(!list.length)return;
+    if(!cloud.on){state.items.push(...list.map(i=>({...pack(i),id:uid()})));save();render();return}
+    for(let k=0;k<list.length;k+=400){const b=cloud.api.writeBatch(cloud.db);list.slice(k,k+400).forEach(i=>b.set(cloud.api.doc(cloud.col),pack(i)));await b.commit()}
+  },
+  update(item,patch){Object.assign(item,patch);if(cloud.on)cloud.api.updateDoc(ref(item.id),patch).catch(fail);else save();render()},
+  remove(item){if(cloud.on)cloud.api.deleteDoc(ref(item.id)).catch(fail);else{state.items=state.items.filter(i=>i!==item);save();render()}}
+};
+
+/* cards are kept and patched in place, so a change never reloads the other previews */
+const cards=new Map();
+const inner=i=>`
     <div class="frame">
       <div class="chrome">
         <div class="dots"><i></i><i></i><i></i></div>
@@ -223,9 +250,45 @@ function render(){
       <span class="by">added by ${esc(i.by)}</span>
     </div>
     <textarea class="note" rows="2" placeholder="Why we like it…" data-act="note">${esc(i.note)}</textarea>
-    <div class="tags">${(i.tags||[]).map(t=>`<span>${esc(t)}</span>`).join("")}</div>
-  </article>`).join(""):`<div class="empty">${mine.length?"Nothing matches this filter.":esc(state.who)+"'s board is empty — paste a link above."}</div>`;
-  fit();observe();
+    <div class="tags">${(i.tags||[]).map(t=>`<span>${esc(t)}</span>`).join("")}</div>`;
+function patchCard(a,i){
+  const f=a.querySelector('[data-act="fav"]');f.classList.toggle("on",!!i.fav);f.textContent=i.fav?"♥":"♡";
+  const h=a.querySelector(".meta h3 a"),nm=i.name||host(i.url);if(h.textContent!==nm)h.textContent=nm;
+  const by=a.querySelector(".by"),bt="added by "+i.by;if(by.textContent!==bt)by.textContent=bt;
+  const n=a.querySelector(".note");if(document.activeElement!==n&&n.value!==(i.note||""))n.value=i.note||"";
+  const tg=a.querySelector(".tags"),th=(i.tags||[]).map(t=>`<span>${esc(t)}</span>`).join("");if(tg.innerHTML!==th)tg.innerHTML=th;
+}
+function message(){
+  if(cloud.on&&!cloud.user)return `Sign in with Google to open the shared board.<div><button class="pill dark" type="button" data-signin>Sign in with Google</button></div>`;
+  if(cloud.denied)return "This Google account isn't on the board. Sign out, then sign in with Lior's or Arnon's account.";
+  if(cloud.on&&!cloud.ready)return "Loading the board…";
+  return "";
+}
+
+function render(){
+  document.body.classList.toggle("signedout",cloud.on&&!cloud.user);
+  const ab=$("#authBtn");
+  if(cloud.on){ab.hidden=false;ab.textContent=cloud.user?"Sign out":"Sign in with Google";ab.classList.toggle("dark",!cloud.user)}
+  const mine=state.items.filter(i=>i.by===state.who).sort((a,b)=>(b.t||0)-(a.t||0));
+  const tags=["All","♥ Favorites",...new Set(mine.flatMap(i=>i.tags||[]))];
+  if(!tags.includes(state.filter))state.filter="All";
+  const msg=message();
+  const list=msg?[]:mine.filter(i=>state.filter==="All"||(state.filter==="♥ Favorites"?i.fav:(i.tags||[]).includes(state.filter)));
+  $("#filters").innerHTML=tags.map(t=>`<button class="chip${t===state.filter?" on":""}" data-f="${esc(t)}">${esc(t)}</button>`).join("")+`<span class="count">${plural(list.length)}</span>`;
+  const g=$("#grid");g.className=state.size==="mob"?"mob":"";
+  g.querySelector(".empty")?.remove();
+  const want=new Set(list.map(i=>i.id));
+  for(const [id,el] of cards)if(!want.has(id)){io.unobserve(el);el.remove();cards.delete(id)}
+  let cur=g.firstElementChild;
+  list.forEach((i,n)=>{
+    let el=cards.get(i.id);
+    if(!el){
+      el=document.createElement("article");el.className="card";el.dataset.id=i.id;el.innerHTML=inner(i);
+      el.style.transitionDelay=(n%3)*70+"ms";cards.set(i.id,el);g.insertBefore(el,cur);io.observe(el);
+    }else{patchCard(el,i);if(el===cur)cur=cur.nextElementSibling;else g.insertBefore(el,cur)}
+  });
+  if(!list.length){const d=document.createElement("div");d.className="empty";d.innerHTML=msg||(mine.length?"Nothing matches this filter.":esc(state.who)+"'s board is empty — paste a link above.");g.append(d)}
+  fit();
   document.querySelectorAll("[data-who]").forEach(b=>b.classList.toggle("on",b.dataset.who===state.who));
   document.querySelectorAll("[data-size]").forEach(b=>b.classList.toggle("on",b.dataset.size===state.size));
 }
@@ -248,59 +311,127 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{
   if(f&&!f.src){f.src=f.dataset.src;f.addEventListener("load",()=>{const h=c.querySelector(".hint b");if(h)h.textContent="Preview blocked?"},{once:true})}
   io.unobserve(c);
 }),{rootMargin:"200px"});
-function observe(){document.querySelectorAll(".card").forEach((c,n)=>{c.style.transitionDelay=(n%3)*70+"ms";io.observe(c)})}
 
 $("#addForm").addEventListener("submit",e=>{
   e.preventDefault();
+  if(cloud.on&&!cloud.ready){toast("Sign in first");return}
   const url=norm($("#url").value);
-  if(!url){toast("That doesn't look like a link");return}
+  if(!url||url.length>2000){toast("That doesn't look like a link");return}
   if(state.items.some(i=>i.url===url&&i.by===state.who)){toast("Already on your board");return}
-  state.items.unshift({id:uid(),url,name:$("#nm").value.trim()||host(url),note:"",tags:[],by:state.who,fav:false,t:Date.now()});
-  state.filter="All";$("#url").value="";$("#nm").value="";save();render();toast("Added ✓");
+  store.add({url,name:$("#nm").value.trim()||host(url),note:"",tags:[],by:state.who,fav:false,t:Date.now()});
+  state.filter="All";save();$("#url").value="";$("#nm").value="";toast("Added ✓");
 });
+
+function signIn(){
+  if(!cloud.api){toast("Still connecting. Try again in a moment");return}
+  const p=new cloud.api.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
+  cloud.api.signInWithPopup(cloud.auth,p).catch(e=>{
+    const c=e&&e.code||"";if(/popup-closed|cancelled-popup/.test(c))return;
+    toast(c==="auth/unauthorized-domain"?"Add this address in Firebase → Authentication → Settings → Authorized domains":c==="auth/popup-blocked"?"Allow pop-ups for this site, then try again":"Couldn't sign in: "+(c||e.message));
+  });
+}
 
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
+  if(b.hasAttribute("data-signin")){signIn();return}
+  if(b.id==="authBtn"){if(cloud.user)cloud.api.signOut(cloud.auth);else signIn();return}
   if(b.dataset.who){state.who=b.dataset.who;save();render();return}
   if(b.dataset.size){state.size=b.dataset.size;save();render();return}
   if(b.dataset.f){state.filter=b.dataset.f;save();render();return}
   const card=b.closest(".card");if(!card)return;
   const item=state.items.find(i=>i.id===card.dataset.id);if(!item)return;
-  if(b.dataset.act==="fav"){item.fav=!item.fav;save();render()}
-  if(b.dataset.act==="del"){state.items=state.items.filter(i=>i!==item);save();render();toast("Removed")}
+  if(b.dataset.act==="fav")store.update(item,{fav:!item.fav});
+  if(b.dataset.act==="del"){store.remove(item);toast("Removed")}
   if(b.dataset.act==="expand"){$("#vDom").textContent=host(item.url);$("#vOpen").href=item.url;$("#vFrame").src=item.url;$("#viewer").classList.add("open")}
 });
+
+/* notes save as you type: in this browser at once, online after a short pause */
+const pendingNotes=new Map(),noteTimers=new Map();
+function flushNote(id){
+  clearTimeout(noteTimers.get(id));noteTimers.delete(id);
+  if(!pendingNotes.has(id))return;
+  const v=pendingNotes.get(id);pendingNotes.delete(id);
+  cloud.api.updateDoc(ref(id),{note:v.slice(0,4900)}).catch(fail);
+}
 document.addEventListener("input",e=>{
   if(e.target.dataset.act!=="note")return;
-  const item=state.items.find(i=>i.id===e.target.closest(".card").dataset.id);
-  if(item){item.note=e.target.value;save()}
+  const id=e.target.closest(".card").dataset.id;
+  const item=state.items.find(i=>i.id===id);if(!item)return;
+  item.note=e.target.value;
+  if(!cloud.on){save();return}
+  pendingNotes.set(id,item.note);clearTimeout(noteTimers.get(id));noteTimers.set(id,setTimeout(()=>flushNote(id),700));
 });
+document.addEventListener("focusout",e=>{if(cloud.on&&e.target.dataset&&e.target.dataset.act==="note")flushNote(e.target.closest(".card").dataset.id)});
+addEventListener("pagehide",()=>{for(const id of [...pendingNotes.keys()])flushNote(id)});
+
 const closeViewer=()=>{$("#viewer").classList.remove("open");$("#vFrame").src="about:blank"};
 $("#vClose").addEventListener("click",closeViewer);
 $("#viewer").addEventListener("click",e=>{if(e.target.id==="viewer")closeViewer()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeViewer();$("#shareM").classList.remove("open")}});
 
-/* sharing: the board travels inside the link's #hash */
+/* backups and share links: the board travels inside the link's #hash */
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 const dec=s=>JSON.parse(decodeURIComponent(escape(atob(s))));
-const clean=arr=>arr.filter(i=>i&&typeof i.url==="string").map(i=>({id:uid(),url:norm(i.url)||"",name:String(i.name||""),note:String(i.note||""),tags:Array.isArray(i.tags)?i.tags.map(String):[],by:PEOPLE.includes(i.by)?i.by:state.who,fav:!!i.fav,t:Date.now()})).filter(i=>i.url);
-const merge=arr=>{let n=0;for(const i of clean(arr))if(!state.items.some(x=>x.url===i.url&&x.by===i.by)){state.items.push(i);n++}save();render();toast(n?`Added ${n} site${n>1?"s":""}`:"Nothing new to add")};
+const clean=arr=>{const now=Date.now();return arr.filter(i=>i&&typeof i.url==="string").map((i,n)=>({url:norm(i.url)||"",name:String(i.name||""),note:String(i.note||""),tags:Array.isArray(i.tags)?i.tags.map(String):[],by:PEOPLE.includes(i.by)?i.by:state.who,fav:!!i.fav,t:now-n})).filter(i=>i.url)};
+const fresh=(list,have)=>list.filter(i=>{const k=i.by+" "+i.url;if(have.has(k))return false;have.add(k);return true});
+function merge(arr){
+  if(cloud.on&&!cloud.ready){toast("Sign in first");return false}
+  const list=fresh(clean(arr),new Set(state.items.map(i=>i.by+" "+i.url)));
+  store.addMany(list).then(()=>toast(list.length?"Added "+plural(list.length):"Nothing new to add"),fail);
+  return true;
+}
 const slim=()=>state.items.map(({url,name,note,tags,by,fav})=>({url,name,note,tags,by,fav}));
 async function copy(txt,msg){try{await navigator.clipboard.writeText(txt);toast(msg)}catch{$("#importTxt").value=txt;$("#importTxt").select();toast("Copy it from the box below")}}
 $("#shareBtn").addEventListener("click",()=>$("#shareM").classList.add("open"));
 $("#closeShare").addEventListener("click",()=>$("#shareM").classList.remove("open"));
 $("#copyLink").addEventListener("click",()=>copy(location.href.split("#")[0]+"#board="+enc(slim()),"Share link copied"));
 $("#copyJson").addEventListener("click",()=>copy(JSON.stringify(slim()),"Backup copied"));
-$("#doImport").addEventListener("click",()=>{try{const a=JSON.parse($("#importTxt").value);if(!Array.isArray(a))throw 0;merge(a);$("#importTxt").value="";$("#shareM").classList.remove("open")}catch{toast("Couldn't read that text")}});
+$("#doImport").addEventListener("click",()=>{try{const a=JSON.parse($("#importTxt").value);if(!Array.isArray(a))throw 0;if(merge(a)!==false){$("#importTxt").value="";$("#shareM").classList.remove("open")}}catch{toast("Couldn't read that text")}});
 
 let incoming=null;
 if(location.hash.startsWith("#board=")){try{incoming=dec(location.hash.slice(7));$("#banner").classList.add("show")}catch{}}
 const clearHash=()=>{history.replaceState(null,"",location.pathname+location.search);$("#banner").classList.remove("show")};
-$("#mergeYes").addEventListener("click",()=>{if(Array.isArray(incoming))merge(incoming);clearHash()});
+$("#mergeYes").addEventListener("click",()=>{if(!Array.isArray(incoming)||merge(incoming)!==false)clearHash()});
 $("#mergeNo").addEventListener("click",clearHash);
 
-render();
+/* the shared board: Google sign-in, live updates, and a one-time upload of what this browser already had */
+async function upload(cloudEmpty){
+  try{if(localStorage.getItem(UPLOADED))return}catch{return}
+  const seeds=new Set(SEED.map(s=>norm(s.url))),now=Date.now();
+  const mine=cloud.local.map((i,n)=>({...i,t:(Number(i.t)||now)-n})).filter(i=>cloudEmpty||!seeds.has(i.url));
+  const list=fresh(mine,new Set(state.items.map(i=>i.by+" "+i.url)));
+  try{await store.addMany(list);localStorage.setItem(UPLOADED,"1");if(list.length)toast("Added "+plural(list.length)+" from this browser to the shared board")}catch(e){fail(e)}
 }
+function onSnap(snap){
+  state.items=snap.docs.map(d=>({...d.data(),id:d.id}));
+  for(const i of state.items)if(pendingNotes.has(i.id))i.note=pendingNotes.get(i.id);
+  cloud.ready=!(snap.metadata.fromCache&&snap.empty);cloud.denied=false;render();
+  if(!snap.metadata.fromCache&&!cloud.synced){cloud.synced=true;upload(snap.empty)}
+}
+function onErr(e){console.error(e);cloud.denied=e&&e.code==="permission-denied";if(!cloud.denied)toast("Couldn't load the board");render()}
+async function connect(){
+  try{
+    const [{initializeApp},fs,au]=await Promise.all(["app","firestore","auth"].map(m=>import(FB+"firebase-"+m+".js")));
+    const app=initializeApp(FIREBASE);
+    let db;try{db=fs.initializeFirestore(app,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})})}catch{db=fs.getFirestore(app)}
+    Object.assign(cloud,{api:{...fs,...au},db,auth:au.getAuth(app),col:fs.collection(db,"sites")});
+    let stop=null;
+    au.onAuthStateChanged(cloud.auth,user=>{
+      if(stop){stop();stop=null}
+      Object.assign(cloud,{user,ready:false,denied:false,synced:false});state.items=[];
+      if(user)stop=fs.onSnapshot(cloud.col,{includeMetadataChanges:true},onSnap,onErr);
+      render();
+    });
+  }catch(e){console.error(e);toast("Couldn't reach the shared board")}
+}
+
+if(cloud.on){
+  $("#introNote").textContent="Live previews: scroll inside each one, click around, or open it full size. Shared between Lior and Arnon: what either of you adds shows up for both.";
+  $("#shareBtn").textContent="Backup";$("#shareTitle").textContent="Backup";$("#copyLink").hidden=true;
+  $("#shareText").textContent="The board is shared online, so there's nothing to send. Copy a backup of it here, or paste a backup to import it.";
+  connect();
+}
+render();
 </script>
 </body>
 </html>
