@@ -166,8 +166,16 @@ main.mob .view{aspect-ratio:9/16}
 /* SHARED BOARD
    Paste the web app config from Firebase (Project settings → General → Your apps) in place of null:
    {apiKey:"…", authDomain:"…", projectId:"…", storageBucket:"…", messagingSenderId:"…", appId:"…"}
-   Left as null, the board keeps everything in this browser only. */
-const FIREBASE = null;
+   Left as null, the board keeps everything in this browser only.
+   This config is public by design: the Firestore rules decide who can read or change the board. */
+const FIREBASE = {
+  apiKey: "AIzaSyAa2ZTcb4j6J2xLp1LeYZd-58ehXIwQ9Io",
+  authDomain: "lavan-inspo-ce7a8.firebaseapp.com",
+  projectId: "lavan-inspo-ce7a8",
+  storageBucket: "lavan-inspo-ce7a8.firebasestorage.app",
+  messagingSenderId: "383354598128",
+  appId: "1:383354598128:web:6990a021cd777eef298835"
+};
 const FB = "https://www.gstatic.com/firebasejs/13.5.1/";
 
 const SEED=[
